@@ -106,6 +106,8 @@ search_cold_ms, s = tool("turath_search", {"q": QUERY}, timeout=60)
 count = s.get("count", 0)
 hits = s.get("results", [])
 hit_bytes = len(json.dumps(hits[0], ensure_ascii=False).encode()) if hits else 0
+search_url = (hits[0].get("url", "") if hits else "")
+assert search_url.startswith("https://app.turath.io/book/"), f"bad search url: {search_url}"
 cached = []
 for _ in range(3):
     ms, _ = tool("turath_search", {"q": QUERY}, timeout=60)
@@ -119,12 +121,16 @@ pg_raw = first.get("page", 22) or 22
 pg = pg_raw if isinstance(pg_raw, int) and pg_raw > 0 else 22
 page_cold_ms, p = tool("turath_page", {"book_id": book_id, "pg": pg}, timeout=60)
 page_chars = len(p.get("text", ""))
+page_url = p.get("url", "")
+assert page_url == f"https://app.turath.io/book/{book_id}?page={pg}", f"bad page url: {page_url}"
 page_cached_ms, _ = tool("turath_page", {"book_id": book_id, "pg": pg}, timeout=60)
 
 # --- book info (cold; 24 h TTL) ---
 book_cold_ms, b = tool("turath_book", {"book_id": book_id}, timeout=60)
 stats = b.get("stats", {}) if isinstance(b.get("stats"), dict) else {}
 headings = stats.get("headings", 0)
+book_url = b.get("url", "")
+assert book_url == f"https://app.turath.io/book/{book_id}", f"bad book url: {book_url}"
 
 # --- author (cold; 24 h TTL) ---
 author_id = first.get("author_id", 0) or 0
@@ -154,6 +160,7 @@ report = {
         "cold_ms": round(search_cold_ms, 1),
         "cached_ms": round(search_cached_ms, 2),
         "hit_bytes": hit_bytes,
+        "sample_url": search_url,
     },
     "page": {
         "book_id": book_id,
@@ -161,8 +168,9 @@ report = {
         "cold_ms": round(page_cold_ms, 1),
         "cached_ms": round(page_cached_ms, 2),
         "chars": page_chars,
+        "url": page_url,
     },
-    "book": {"book_id": book_id, "cold_ms": round(book_cold_ms, 1), "headings": headings},
+    "book": {"book_id": book_id, "cold_ms": round(book_cold_ms, 1), "headings": headings, "url": book_url},
     "author": {"author_id": author_id, "cold_ms": round(author_cold_ms, 1), "name": author_name},
     "cache": cache,
 }
@@ -176,7 +184,9 @@ print("| Operation | Cold | Cached | Notes |")
 print("|---|---|---|---|")
 print(f"| startup | {report['startup_ms']} ms | — | spawn + initialize roundtrip |")
 print(f"| search | {s['cold_ms']} ms | {s['cached_ms']} ms | {s['count']:,} hits, first-hit payload {s['hit_bytes']} B |")
+print(f"| search url | `{s.get('sample_url')}` | | assert prefix ok |")
 print(f"| page | {p['cold_ms']} ms | {p['cached_ms']} ms | full text {p['chars']:,} chars |")
+print(f"| page url | `{p.get('url')}` | | assert exact ok |")
 print(f"| book info | {bk['cold_ms']} ms | 24 h TTL | {bk['headings']:,} headings |")
 print(f"| author | {au['cold_ms']} ms | 24 h TTL | {au['name']} |")
 print(f"| cache | entries={cache.get('entries')} hits={cache.get('hits')} misses={cache.get('misses')} | | process totals |")

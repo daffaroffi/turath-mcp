@@ -10,10 +10,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Full rewrite in Go (official `modelcontextprotocol/go-sdk`): single static
-  binary, ~24 ms startup vs ~3.4 s for Python (~140x faster start).
+  binary, ~25–55 ms startup vs ~3.4 s for Python (~100x faster start).
 - Benchmark suite ported to `benchmarks/bench.sh` (live, over stdio):
-  startup 23.9 ms, search cold ~300 ms / cached ~10 ms end-to-end,
-  page cold ~55 ms / cached ~1.5 ms (`الغول`, 5,016 hits).
+  startup ~55 ms, search cold ~320 ms / cached ~11 ms end-to-end,
+  page cold ~58 ms / cached ~8 ms (`الغول`, 5,016 hits).
+- Human-openable deep links: `turath_search` hits carry
+  `https://app.turath.io/book/{id}?page={pg}`, `turath_page` the same,
+  `turath_book` `https://app.turath.io/book/{id}` (verified live against
+  the web app; `?page=` maps to the API page number). New `TURATH_APP_BASE`
+  env; benchmark asserts URL shape.
 - Canonical binary at repo root (`/root/turath-mcp/turath-mcp`); `mcp.json`
   points there. Staging dir `/root/turath-mcp-go/` removed after move.
 - Python implementation archived under `/root/turath-mcp-python/` (reference only).

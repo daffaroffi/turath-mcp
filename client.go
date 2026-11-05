@@ -177,6 +177,20 @@ func num(m map[string]any, k string) float64 {
 	return 0
 }
 
+// AppBase is the human-readable web app base for deep links.
+var AppBase = strings.TrimRight(envOr("TURATH_APP_BASE", "https://app.turath.io"), "/")
+
+// BookURL returns the human-openable link for a book.
+func BookURL(bookID int) string {
+	return fmt.Sprintf("%s/book/%d", AppBase, bookID)
+}
+
+// PageURL returns the human-openable deep link for a book page.
+// pg is the API page number, which the web app accepts as ?page=.
+func PageURL(bookID, pg int) string {
+	return fmt.Sprintf("%s/book/%d?page=%d", AppBase, bookID, pg)
+}
+
 // SearchHit is one slim search result.
 type SearchHit struct {
 	BookID   int      `json:"book_id"`
@@ -187,6 +201,7 @@ type SearchHit struct {
 	Author   string   `json:"author"`
 	Headings []string `json:"headings"`
 	Snippet  string   `json:"snippet"`
+	URL      string   `json:"url"`
 }
 
 // apiSearch queries /search and returns count + slim hits.
@@ -241,8 +256,20 @@ func apiSearch(q string, page, book, author, category int, sort string, precisio
 			if p, ok := meta["page"]; ok {
 				pg = p
 			}
+			bookID := int(num(h, "book_id"))
+			pgInt := 0
+			switch v := pg.(type) {
+			case float64:
+				pgInt = int(v)
+			case int:
+				pgInt = v
+			}
+			url := BookURL(bookID)
+			if pgInt > 0 {
+				url = PageURL(bookID, pgInt)
+			}
 			hits = append(hits, SearchHit{
-				BookID:   int(num(h, "book_id")),
+				BookID:   bookID,
 				AuthorID: int(num(h, "author_id")),
 				Page:     pg,
 				Vol:      str(meta, "vol"),
@@ -250,6 +277,7 @@ func apiSearch(q string, page, book, author, category int, sort string, precisio
 				Author:   str(meta, "author_name"),
 				Headings: headings,
 				Snippet:  cleanSnippet(snip, snipLen),
+				URL:      url,
 			})
 		}
 	}
@@ -265,6 +293,7 @@ type PageResult struct {
 	Author   string   `json:"author"`
 	Headings []string `json:"headings"`
 	Text     string   `json:"text"`
+	URL      string   `json:"url"`
 }
 
 func apiPage(bookID, pg int) (*PageResult, error) {
@@ -291,14 +320,16 @@ func apiPage(bookID, pg int) (*PageResult, error) {
 		BookID: bookID, Page: page, Vol: str(meta, "vol"),
 		Book: str(meta, "book_name"), Author: str(meta, "author_name"),
 		Headings: headings, Text: str(raw, "text"),
+		URL: PageURL(bookID, pg),
 	}, nil
 }
 
 // BookResult is book metadata + table of contents.
 type BookResult struct {
-	Meta     any `json:"meta"`
-	Stats    any `json:"stats"`
-	Headings any `json:"headings"`
+	Meta     any    `json:"meta"`
+	Stats    any    `json:"stats"`
+	Headings any    `json:"headings"`
+	URL      string `json:"url"`
 }
 
 func apiBook(bookID, headingsLimit int) (*BookResult, error) {
@@ -333,7 +364,7 @@ func apiBook(bookID, headingsLimit int) (*BookResult, error) {
 			stats["headings"] = len(ha)
 		}
 	}
-	return &BookResult{Meta: raw["meta"], Stats: stats, Headings: headings}, nil
+	return &BookResult{Meta: raw["meta"], Stats: stats, Headings: headings, URL: BookURL(bookID)}, nil
 }
 
 // AuthorResult is an author record.
