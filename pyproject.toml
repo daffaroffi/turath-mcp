@@ -1,7 +1,7 @@
 [project]
 name = "turath-mcp"
 version = "0.1.0"
-description = "MCP server super-cepat untuk seluruh konten turath.io (kitab klasik Arab/Islam)"
+description = "Fast MCP server for the full turath.io corpus (classical Arabic/Islamic books)"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [

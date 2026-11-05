@@ -1,25 +1,25 @@
 # Changelog
 
-Semua perubahan penting proyek ini dicatat di file ini.
+All notable changes to this project will be documented in this file.
 
-Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
-dan proyek ini memakai [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Removed
+
+- Public standalone hosting: systemd unit, Caddy route, `--http` transport
+  flag, and the public-endpoint benchmark. The server is stdio-only.
 
 ## [0.1.0] - 2026-11-05
 
-### Ditambahkan
+### Added
 
-- Lima tools MCP di atas API publik turath.io (v3): `turath_search`,
+- Five MCP tools over the turath.io public API (v3): `turath_search`,
   `turath_page`, `turath_book`, `turath_author`, `turath_status`.
-- Satu HTTP client persisten (HTTP/2, keepalive, connection pooling)
-  dipakai bersama semua panggilan.
-- Cache TTL in-memory per endpoint: search 5 menit, halaman 1 jam,
-  kitab/penulis 24 jam.
-- Payload pencarian ramping: id, halaman/jilid, nama, ≤3 heading,
-  cuplikan 600 karakter.
-- Dua transport: stdio (default, untuk agent lokal) dan `--http`
-  streamable-HTTP.
-- Endpoint publik `https://utusu.my.id/turath/mcp`
-  (resep systemd + Caddy ada di README).
-- Suite benchmark live (`benchmarks/bench.py`): angka dingin-vs-cache
-  di level client plus waktu `tools/call` end-to-end via endpoint publik.
+- Persistent HTTP/2 client (keepalive, connection pooling) shared by all calls.
+- Per-endpoint in-memory TTL cache: search 5 min, pages 1 h, books/authors 24 h.
+- Slim search payloads: ids, page/vol, names, ≤3 headings, 600-char snippet.
+- Live benchmark suite (`benchmarks/bench.py`): cold-vs-cached client numbers.
+- English documentation: README, CHANGELOG, CONTRIBUTING.

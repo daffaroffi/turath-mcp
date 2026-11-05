@@ -1,7 +1,7 @@
-"""HTTP client persisten + helper API turath.io.
+"""Persistent HTTP client + turath.io API helpers.
 
-Satu httpx.AsyncClient dipakai ulang semua request (HTTP/2 + keepalive),
-jadi tanpa handshake/TLS ulang per tool call.
+One httpx.AsyncClient is reused for every request (HTTP/2 + keepalive),
+so there is no handshake/TLS setup per tool call.
 """
 
 import json
@@ -13,10 +13,10 @@ import httpx
 API_BASE = os.getenv("TURATH_API_BASE", "https://api.turath.io/").rstrip("/") + "/"
 VER = 3
 
-SEARCH_TTL = int(os.getenv("TURATH_SEARCH_TTL", "300"))      # hasil cari: 5 mnt
-PAGE_TTL = int(os.getenv("TURATH_PAGE_TTL", "3600"))          # halaman: 1 jam
-BOOK_TTL = int(os.getenv("TURATH_BOOK_TTL", "86400"))         # info kitab: 24 jam
-AUTHOR_TTL = int(os.getenv("TURATH_AUTHOR_TTL", "86400"))      # penulis: 24 jam
+SEARCH_TTL = int(os.getenv("TURATH_SEARCH_TTL", "300"))      # search results: 5 min
+PAGE_TTL = int(os.getenv("TURATH_PAGE_TTL", "3600"))          # pages: 1 hour
+BOOK_TTL = int(os.getenv("TURATH_BOOK_TTL", "86400"))         # book metadata: 24 h
+AUTHOR_TTL = int(os.getenv("TURATH_AUTHOR_TTL", "86400"))     # authors: 24 h
 SNIPPET_LEN = int(os.getenv("TURATH_SNIPPET_LEN", "600"))
 
 _EM = re.compile(r"</?em>")

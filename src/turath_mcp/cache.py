@@ -1,4 +1,4 @@
-"""Cache TTL in-memory, ringan tanpa dependensi tambahan."""
+"""Lightweight in-memory TTL cache with no extra dependencies."""
 
 import time
 
@@ -26,7 +26,7 @@ class TTLCache:
 
     def set(self, key: str, value: object, ttl: int | None = None):
         if len(self._store) >= self._max:
-            # buang 10% entri tertua biar memori bounded
+            # drop the oldest 10% of entries to keep memory bounded
             for k in list(self._store)[: max(1, self._max // 10)]:
                 del self._store[k]
         self._store[key] = (time.monotonic() + (ttl if ttl is not None else self._ttl), value)

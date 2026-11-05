@@ -6,3 +6,5 @@ uv.lock
 benchmarks/results.json
 .env
 .DS_Store
+*.openidea*
+.openidea/

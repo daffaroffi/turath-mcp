@@ -1,23 +1,22 @@
-# Berkontribusi di turath-mcp
+# Contributing to turath-mcp
 
-## Persiapan
+## Setup
 
 ```bash
 uv sync
-uv run python benchmarks/bench.py   # verifikasi ke API live
+uv run python benchmarks/bench.py   # verify against the live API
 ```
 
-Butuh Python ≥ 3.10 dan akses jaringan ke `api.turath.io`.
+Requires Python ≥ 3.10 and network access to `api.turath.io`.
 
-## Laporan bug
+## Bug reports
 
-Sertakan: tool + argumen yang dipakai, teks error `{"ok": false, ...}`,
-dan output `turath_status` (statistik cache + keterjangkauan API).
+Include: the tool + arguments used, the `{"ok": false, ...}` error text,
+and the output of `turath_status` (cache stats + reachability).
 
-## Pull request
+## Pull requests
 
-- Satu PR satu keperluan; jaga payload search tetap ramping
-  (teks penuh tidak boleh masuk ke `turath_search`).
-- Knob env baru wajib masuk tabel konfigurasi di README.
-- Perubahan perilaku endpoint wajib melampirkan hasil `benchmarks/bench.py`.
-- Update `CHANGELOG.md` di bawah seksi `Unreleased`.
+- One concern per PR; keep search payloads slim (no full text in `turath_search`).
+- New env knobs need a row in the README configuration table.
+- Endpoint behavior changes need a `benchmarks/bench.py` run attached.
+- Update `CHANGELOG.md` under a new `Unreleased` section.

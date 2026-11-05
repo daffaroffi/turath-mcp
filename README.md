@@ -1,162 +1,120 @@
 # turath-mcp
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
-[![MCP](https://img.shields.io/badge/MCP-streamable--http%20%2B%20stdio-green.svg)](https://modelcontextprotocol.io/)
+[![MCP](https://img.shields.io/badge/MCP-stdio-green.svg)](https://modelcontextprotocol.io/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Endpoint publik](https://img.shields.io/badge/endpoint-aktif-brightgreen.svg)](https://utusu.my.id/turath/mcp)
 
-Server [Model Context Protocol](https://modelcontextprotocol.io/) yang cepat untuk
-seluruh korpus [turath.io](https://app.turath.io) — ribuan kitab klasik Arab/Islam
-yang bisa dicari dan dibaca lewat 5 tools.
+A fast [Model Context Protocol](https://modelcontextprotocol.io/) server for the
+entire [turath.io](https://app.turath.io) corpus — thousands of classical
+Arabic/Islamic books, searchable and readable through 5 tools.
 
-Dibangun di atas API publik turath.io (`api.turath.io`, v3), dengan peta endpoint
-dari [`turath-sdk`](https://github.com/ragaeeb/turath-sdk) karya Ragaeeb Haq.
+Built on the public turath.io API (`api.turath.io`, v3), with the endpoint map
+taken from [`turath-sdk`](https://github.com/ragaeeb/turath-sdk) by Ragaeeb Haq.
 
-## Kenapa cepat
+## Why fast
 
-| Teknik | Efek |
+| Technique | Effect |
 |---|---|
-| Satu `httpx.AsyncClient` persisten (HTTP/2 + keepalive) | Tanpa handshake/TLS ulang tiap panggilan |
-| Cache TTL in-memory per endpoint | Query berulang terjawab dalam ~1 ms |
-| Payload pencarian ramping (349 B/hit, cuplikan 600 karakter) | Teks penuh hanya dimuat saat diminta via `turath_page` |
+| One persistent `httpx.AsyncClient` (HTTP/2 + keepalive) | No handshake/TLS setup per call |
+| Per-endpoint in-memory TTL cache | Repeat queries answer in ~1 ms |
+| Slim search payloads (349 B/hit, 600-char snippets) | Full text loaded on demand via `turath_page` |
 
-Hasil ukur langsung (live, `benchmarks/bench.py`, query `البخاري`, 869.201 hit):
+Measured live (`benchmarks/bench.py`, query `البخاري`, 869,201 hits):
 
-| Operasi | Dingin | Cache | Keterangan |
+| Operation | Cold | Cached | Notes |
 |---|---|---|---|
-| search | ~600 ms | ~1,5 ms | 20 hit ramping per halaman |
-| page | ~60 ms | ~0,03 ms | teks penuh, ~1,7 rb karakter |
-| info kitab | ~440 ms | TTL 24 jam | 17.045 heading terindeks |
-| penulis | ~90 ms | TTL 24 jam | biografi hingga 2.000 karakter |
-| `tools/call` via HTTPS publik | median ~234 ms | lewat cache server | via reverse proxy Caddy |
+| search | ~600 ms | ~1.5 ms | 20 slim hits per page |
+| page | ~60 ms | ~0.03 ms | full text, ~1.7 K chars |
+| book info | ~440 ms | 24 h TTL | 17,045 headings indexed |
+| author | ~90 ms | 24 h TTL | biography up to 2,000 chars |
 
-Reproduksi: `uv run python benchmarks/bench.py` (menulis `benchmarks/results.json`).
+Reproduce: `uv run python benchmarks/bench.py` (writes `benchmarks/results.json`).
 
-## Mulai cepat
-
-### Opsi A — endpoint publik (tanpa install)
-
-Client MCP apa pun yang mendukung streamable-HTTP:
-
-```
-https://utusu.my.id/turath/mcp
-```
-
-Alurnya: `initialize` → `notifications/initialized` → `tools/list` → `tools/call`,
-dengan header `Mcp-Session-Id` dari respons initialize dan
-`Accept: application/json, text/event-stream` di setiap request.
-
-### Opsi B — lokal via stdio (Hermes / Claude Desktop)
+## Quick start
 
 ```bash
-git clone <repo-ini> && cd turath-mcp
+git clone <this-repo> && cd turath-mcp
 uv sync
 ```
 
-Entri `mcp.json` Hermes:
+Hermes `mcp.json`:
 
 ```json
 { "turath": { "type": "local",
-  "command": ["uv", "--directory", "/root/turath-mcp", "run", "turath-mcp"],
+  "command": ["uv", "--directory", "/path/to/turath-mcp", "run", "turath-mcp"],
   "enabled": true } }
 ```
 
-Claude Desktop: `command` yang sama + `args: ["--directory", "<path>", "run", "turath-mcp"]`
-dengan `uv` yang sudah ada di `PATH`.
+Claude Desktop: same `command` + `args: ["--directory", "<path>", "run", "turath-mcp"]`
+with `uv` on `PATH`.
 
 ## Tools
 
-| Tool | Argumen | Hasil |
+| Tool | Arguments | Returns |
 |---|---|---|
-| `turath_search` | `q` (wajib), `page`, `book`, `author`, `category`, `sort`, `precision` | `count` + hit ramping: `book_id`, `author_id`, halaman, jilid, nama kitab/penulis, ≤3 heading, cuplikan 600 karakter |
-| `turath_page` | `book_id`, `pg` | Teks penuh satu halaman + metadata (kitab, penulis, heading, jilid) |
-| `turath_book` | `book_id`, `headings_limit` (0–2000) | Metadata edisi, indeks jilid/PDF, daftar isi |
-| `turath_author` | `author_id` | Nama + biografi (2.000 karakter) |
-| `turath_status` | — | Keterjangkauan API + statistik cache (`hits`/`misses`/`entries`) |
+| `turath_search` | `q` (required), `page`, `book`, `author`, `category`, `sort`, `precision` | `count` + slim hits: `book_id`, `author_id`, page, vol, book/author names, ≤3 headings, 600-char snippet |
+| `turath_page` | `book_id`, `pg` | Full page text + metadata (book, author, headings, volume) |
+| `turath_book` | `book_id`, `headings_limit` (0–2000) | Edition metadata, volume/PDF index, table of contents |
+| `turath_author` | `author_id` | Name + biography (2,000 chars) |
+| `turath_status` | — | API reachability + cache stats (`hits`/`misses`/`entries`) |
 
-Semua tool mengembalikan envelope JSON `{"ok": true, ...}` /
-`{"ok": false, "error": ...}` — tidak pernah melempar exception mentah ke pemanggil.
-Respons memakai UTF-8 (`ensure_ascii=False`) agar teks Arab tampil benar.
+Every tool returns a JSON envelope `{"ok": true, ...}` /
+`{"ok": false, "error": ...}` — raw exceptions are never leaked to the caller.
+Responses are UTF-8 (`ensure_ascii=False`) so Arabic renders correctly.
 
-## Konfigurasi
+## Configuration
 
-| Variabel | Default | Keterangan |
+| Variable | Default | Description |
 |---|---|---|
-| `TURATH_API_BASE` | `https://api.turath.io/` | Basis API upstream |
-| `TURATH_PUBLIC_URL` | `https://utusu.my.id/turath/mcp` | Endpoint publik (khusus benchmark) |
-| `TURATH_SEARCH_TTL` | `300` (5 mnt) | TTL cache pencarian (detik) |
-| `TURATH_PAGE_TTL` | `3600` (1 jam) | TTL cache halaman |
-| `TURATH_BOOK_TTL` | `86400` (24 jam) | TTL metadata kitab |
-| `TURATH_AUTHOR_TTL` | `86400` (24 jam) | TTL penulis |
-| `TURATH_SNIPPET_LEN` | `600` | Panjang cuplikan pencarian (karakter) |
-| `FASTMCP_PORT` | `7811` | Port mode HTTP (diset di kode sebelum `run()`) |
+| `TURATH_API_BASE` | `https://api.turath.io/` | Upstream API base |
+| `TURATH_SEARCH_TTL` | `300` (5 min) | Search cache TTL, seconds |
+| `TURATH_PAGE_TTL` | `3600` (1 h) | Page cache TTL |
+| `TURATH_BOOK_TTL` | `86400` (24 h) | Book metadata TTL |
+| `TURATH_AUTHOR_TTL` | `86400` (24 h) | Author TTL |
+| `TURATH_SNIPPET_LEN` | `600` | Search snippet length, chars |
 
-## Arsitektur
+## Architecture
 
 ```
 turath-mcp/
 ├── src/turath_mcp/
-│   ├── server.py    # Tools FastMCP, envelope ok/error, stdio UTF-8
-│   ├── client.py    # Satu httpx client persisten + helper per endpoint
-│   ├── cache.py     # Penyimpanan TTL in-memory berbatas (statistik hit/miss)
-│   └── __main__.py  # stdio (default) | --http streamable-HTTP
+│   ├── server.py    # FastMCP tools, ok/error envelope, UTF-8 stdio
+│   ├── client.py    # one persistent httpx client + per-endpoint helpers
+│   ├── cache.py     # bounded in-memory TTL store (hit/miss stats)
+│   └── __main__.py  # stdio entrypoint
 ├── benchmarks/
-│   ├── bench.py     # Benchmark live: dingin-vs-cache + endpoint publik
-│   └── results.json # Hasil run terakhir
+│   ├── bench.py     # live cold-vs-cached benchmark
+│   └── results.json # latest run (gitignored)
 └── pyproject.toml
 ```
 
-Catatan desain:
+Design notes:
 
-- Satu `httpx.AsyncClient` level modul (HTTP/2, batas koneksi 100/20)
-  dipakai bersama semua tool; tidak pernah bikin client per request.
-- Kunci cache = path endpoint + parameter terurut; 10% entri terlama dibuang
-  saat mencapai 4.096 entri.
-- String `meta` JSON di-parse sekali di client; tag highlight `<em>` dibuang,
-  whitespace dirapatkan.
-- Di balik reverse proxy, proteksi DNS-rebinding harus dimatikan:
-  `TransportSecuritySettings(enable_dns_rebinding_protection=False)` —
-  server hanya listen di `127.0.0.1`, Caddy yang jadi wajah publik.
-- Port HTTP wajib diisi ke `mcp.settings.port` di kode sebelum `run()` —
-  default konstruktor FastMCP (`8000`) mengabaikan env `FASTMCP_PORT` mentah.
+- One module-level `httpx.AsyncClient` (HTTP/2, 100/20 connection limits)
+  shared by all tool calls; never one client per request.
+- Cache key = endpoint path + sorted params; oldest 10% evicted at 4,096 entries.
+- Serialized `meta` payloads are parsed once in the client; `<em>` highlight tags
+  stripped, whitespace collapsed.
 
-## Deployment (acuan: VPS + Caddy + systemd)
+## Limitations
 
-```ini
-# /etc/systemd/system/turath-mcp.service
-Environment=FASTMCP_PORT=7811
-ExecStart=/root/turath-mcp/.venv/bin/turath-mcp --http
-```
+- Not affiliated with turath.io — a community MCP wrapper over their public API.
+- The corpus has gaps: some famous titles (e.g. al-Qazwini's *ʿAjāʾib
+  al-Makhlūqāt* as full text, al-Damiri's *Ḥayāt al-Ḥayawān al-Kubrā*) exist
+  only as citations and catalog entries, not full digital text.
 
-```caddy
-handle /turath/* {
-    uri strip_prefix /turath
-    reverse_proxy 127.0.0.1:7811
-}
-```
+## Contributing
 
-`streamable_http_path` dibiarkan default (`/mcp`) dan prefix di-strip di Caddy,
-supaya lokal (`/mcp`) dan publik (`/turath/mcp`) bicara path yang sama.
+See [CONTRIBUTING.md](CONTRIBUTING.md). The most useful bug reports include
+the query, the tool used, and the `turath_status` output.
 
-## Batasan
+## License
 
-- Bukan bagian resmi turath.io — ini wrapper MCP komunitas di atas API publik mereka.
-- Korpusnya ada yang bolong: beberapa judul terkenal (mis. *ʿAjāʾib al-Makhlūqāt*
-  karya al-Qazwini versi teks penuh, *Ḥayāt al-Ḥayawān al-Kubrā* karya ad-Damiri)
-  hanya ada sebagai sitiran dan entri katalog, bukan teks digital penuh.
+MIT — see [LICENSE](LICENSE).
 
-## Berkontribusi
+## Acknowledgments
 
-Lihat [CONTRIBUTING.md](CONTRIBUTING.md). Laporan bug yang paling berguna
-menyertakan query, tool yang dipakai, dan output `turath_status`.
-
-## Lisensi
-
-MIT — lihat [LICENSE](LICENSE).
-
-## Terima kasih
-
-- [turath.io](https://app.turath.io) atas API terbuka dan korpusnya.
-- [ragaeeb/turath-sdk](https://github.com/ragaeeb/turath-sdk) — peta endpoint,
-  nomor versi, dan flag include dirujuk dari source-nya.
-- [opin22/turath-mcp](https://github.com/opin22/turath-mcp) — MCP terdahulu (TypeScript).
+- [turath.io](https://app.turath.io) for the open API and the corpus.
+- [ragaeeb/turath-sdk](https://github.com/ragaeeb/turath-sdk) — endpoint map,
+  version number, and include flags taken from its source.
+- [opin22/turath-mcp](https://github.com/opin22/turath-mcp) — prior TypeScript MCP.
