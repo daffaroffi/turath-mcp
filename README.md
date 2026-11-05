@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/banner.png" alt="Appturath Model Context Protocol" width="640" />
+</p>
+
 # turath-mcp
 
 [![Go 1.22+](https://img.shields.io/badge/go-1.22%2B-blue.svg)](https://go.dev/)
