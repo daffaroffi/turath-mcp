@@ -1,10 +1,5 @@
-__pycache__/
-*.py[cod]
-*.egg-info/
-.venv/
-uv.lock
+turath-mcp
 benchmarks/results.json
 .env
 .DS_Store
-*.openidea*
 .openidea/

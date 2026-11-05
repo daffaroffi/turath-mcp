@@ -1,6 +1,6 @@
 # turath-mcp
 
-[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
+[![Go 1.22+](https://img.shields.io/badge/go-1.22%2B-blue.svg)](https://go.dev/)
 [![MCP](https://img.shields.io/badge/MCP-stdio-green.svg)](https://modelcontextprotocol.io/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
@@ -8,45 +8,50 @@ A fast [Model Context Protocol](https://modelcontextprotocol.io/) server for the
 entire [turath.io](https://app.turath.io) corpus — thousands of classical
 Arabic/Islamic books, searchable and readable through 5 tools.
 
-Built on the public turath.io API (`api.turath.io`, v3), with the endpoint map
-taken from [`turath-sdk`](https://github.com/ragaeeb/turath-sdk) by Ragaeeb Haq.
+Single static binary, ~24 ms startup, no runtime needed. Built on the public
+turath.io API (`api.turath.io`, v3), with the endpoint map taken from
+[`turath-sdk`](https://github.com/ragaeeb/turath-sdk) by Ragaeeb Haq.
 
 ## Why fast
 
 | Technique | Effect |
 |---|---|
-| One persistent `httpx.AsyncClient` (HTTP/2 + keepalive) | No handshake/TLS setup per call |
-| Per-endpoint in-memory TTL cache | Repeat queries answer in ~1 ms |
-| Slim search payloads (349 B/hit, 600-char snippets) | Full text loaded on demand via `turath_page` |
+| One persistent `http.Client` (HTTP/2 + keepalive) | No handshake/TLS setup per call |
+| Per-endpoint in-memory TTL cache | Repeat queries answer in ~10 ms end-to-end over stdio |
+| Slim search payloads (410 B/hit, 600-char snippets) | Full text loaded on demand via `turath_page` |
+| Compiled Go binary | 24 ms startup vs 3.4 s for the Python version (~140x) |
 
-Measured live (`benchmarks/bench.py`, query `البخاري`, 869,201 hits):
+Measured live (`benchmarks/bench.sh --query "الغول"`, 5,016 hits):
 
 | Operation | Cold | Cached | Notes |
 |---|---|---|---|
-| search | ~600 ms | ~1.5 ms | 20 slim hits per page |
-| page | ~60 ms | ~0.03 ms | full text, ~1.7 K chars |
-| book info | ~440 ms | 24 h TTL | 17,045 headings indexed |
-| author | ~90 ms | 24 h TTL | biography up to 2,000 chars |
+| startup | 23.9 ms | — | spawn + initialize roundtrip |
+| search | ~300 ms | ~10 ms | 20 slim hits (410 B/hit) |
+| page | ~55 ms | ~1.5 ms | full text, 3,741 chars |
+| book info | ~205 ms | 24 h TTL | 4,348 headings |
+| author | ~55 ms | 24 h TTL | biography up to 2,000 chars |
 
-Reproduce: `uv run python benchmarks/bench.py` (writes `benchmarks/results.json`).
+Reproduce: `go build -o turath-mcp . && ./benchmarks/bench.sh`
+(writes `benchmarks/results.json`).
 
 ## Quick start
 
 ```bash
 git clone <this-repo> && cd turath-mcp
-uv sync
+go build -o turath-mcp .
 ```
+
+No dependencies to install at runtime — the binary is self-contained.
 
 Hermes `mcp.json`:
 
 ```json
 { "turath": { "type": "local",
-  "command": ["uv", "--directory", "/path/to/turath-mcp", "run", "turath-mcp"],
+  "command": ["/path/to/turath-mcp/turath-mcp"],
   "enabled": true } }
 ```
 
-Claude Desktop: same `command` + `args: ["--directory", "<path>", "run", "turath-mcp"]`
-with `uv` on `PATH`.
+Claude Desktop: same path as `command`, no `args` needed.
 
 ## Tools
 
@@ -56,18 +61,18 @@ with `uv` on `PATH`.
 | `turath_page` | `book_id`, `pg` | Full page text + metadata (book, author, headings, volume) |
 | `turath_book` | `book_id`, `headings_limit` (0–2000) | Edition metadata, volume/PDF index, table of contents |
 | `turath_author` | `author_id` | Name + biography (2,000 chars) |
-| `turath_status` | — | API reachability + cache stats (`hits`/`misses`/`entries`) |
+| `turath_status` | — | API reachability + cache stats (`entries`/`hits`/`misses`) |
 
 Every tool returns a JSON envelope `{"ok": true, ...}` /
-`{"ok": false, "error": ...}` — raw exceptions are never leaked to the caller.
-Responses are UTF-8 (`ensure_ascii=False`) so Arabic renders correctly.
+`{"ok": false, ...}` — raw errors are never leaked to the caller.
+Responses are UTF-8 so Arabic renders correctly.
 
 ## Configuration
 
 | Variable | Default | Description |
 |---|---|---|
 | `TURATH_API_BASE` | `https://api.turath.io/` | Upstream API base |
-| `TURATH_SEARCH_TTL` | `300` (5 min) | Search cache TTL, seconds |
+| `TURATH_SEARCH_TTL` | `300` (5 min) | Search cache TTL, seconds (or Go duration) |
 | `TURATH_PAGE_TTL` | `3600` (1 h) | Page cache TTL |
 | `TURATH_BOOK_TTL` | `86400` (24 h) | Book metadata TTL |
 | `TURATH_AUTHOR_TTL` | `86400` (24 h) | Author TTL |
@@ -77,29 +82,30 @@ Responses are UTF-8 (`ensure_ascii=False`) so Arabic renders correctly.
 
 ```
 turath-mcp/
-├── src/turath_mcp/
-│   ├── server.py    # FastMCP tools, ok/error envelope, UTF-8 stdio
-│   ├── client.py    # one persistent httpx client + per-endpoint helpers
-│   ├── cache.py     # bounded in-memory TTL store (hit/miss stats)
-│   └── __main__.py  # stdio entrypoint
+├── main.go       # stdio entrypoint
+├── server.go     # 5 tools via official Go SDK, ok/error envelope
+├── client.go     # one persistent http.Client + typed endpoint helpers
+├── cache.go      # bounded in-memory TTL store (mutex-guarded)
 ├── benchmarks/
-│   ├── bench.py     # live cold-vs-cached benchmark
-│   └── results.json # latest run (gitignored)
-└── pyproject.toml
+│   ├── bench.sh  # live cold-vs-cached benchmark over stdio
+│   └── results.json
+└── go.mod / go.sum
 ```
 
 Design notes:
 
-- One module-level `httpx.AsyncClient` (HTTP/2, 100/20 connection limits)
+- One package-level `http.Client` (HTTP/2, 100/20 connection limits)
   shared by all tool calls; never one client per request.
 - Cache key = endpoint path + sorted params; oldest 10% evicted at 4,096 entries.
 - Serialized `meta` payloads are parsed once in the client; `<em>` highlight tags
   stripped, whitespace collapsed.
+- The Go SDK marks every struct field required by default — optional tool args
+  use pointers (`*int`) with `omitempty` so clients can send just `{"q": "..."}`.
 
 ## Limitations
 
 - Not affiliated with turath.io — a community MCP wrapper over their public API.
-- The corpus has gaps: some famous titles (e.g. al-Qazwini's *ʿAjāʾib
+- The corpus has gaps: some famous titles (al-Qazwini's *ʿAjāʾib
   al-Makhlūqāt* as full text, al-Damiri's *Ḥayāt al-Ḥayawān al-Kubrā*) exist
   only as citations and catalog entries, not full digital text.
 
@@ -118,3 +124,5 @@ MIT — see [LICENSE](LICENSE).
 - [ragaeeb/turath-sdk](https://github.com/ragaeeb/turath-sdk) — endpoint map,
   version number, and include flags taken from its source.
 - [opin22/turath-mcp](https://github.com/opin22/turath-mcp) — prior TypeScript MCP.
+- [modelcontextprotocol/go-sdk](https://github.com/modelcontextprotocol/go-sdk) —
+  official Go SDK (stdio transport + tool framework).
