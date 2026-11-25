@@ -30,9 +30,13 @@ var (
 // shared cache: search short, pages medium, books/authors long.
 var apiCache = NewTTLCache(searchTTL, 4096)
 
+// HTTPTimeout is the per-request timeout, overridable via TURATH_HTTP_TIMEOUT
+// (seconds, or a Go duration such as "20s").
+var HTTPTimeout = envDur("TURATH_HTTP_TIMEOUT", 15*time.Second)
+
 // httpClient is created once and reused by every tool call (HTTP/2 + keepalive).
 var httpClient = &http.Client{
-	Timeout: 15 * time.Second,
+	Timeout: HTTPTimeout,
 	Transport: &http.Transport{
 		MaxIdleConns:        100,
 		MaxIdleConnsPerHost: 20,
