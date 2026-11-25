@@ -83,6 +83,13 @@ Responses are UTF-8 so Arabic renders correctly.
 | `TURATH_AUTHOR_TTL` | `86400` (24 h) | Author TTL |
 | `TURATH_SNIPPET_LEN` | `600` | Search snippet length, chars |
 | `TURATH_APP_BASE` | `https://app.turath.io` | Web app base for human-openable `url` fields |
+| `TURATH_HTTP_TIMEOUT` | `15s` | Per-request HTTP timeout, seconds or Go duration |
+
+## Testing
+
+```sh
+go test ./...   # TTL cache, cached JSON client, deep-link URLs, timeout env
+```
 
 ## Architecture
 

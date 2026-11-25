@@ -7,9 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Unit tests for the TTL cache, the cached JSON client, deep-link URLs and
+  `TURATH_HTTP_TIMEOUT` parsing.
+- `TURATH_HTTP_TIMEOUT` env to override the per-request HTTP timeout
+  (default 15s).
+
 ### Changed
 
-- Full rewrite in Go (official `modelcontextprotocol/go-sdk`): single static
+- Full rewrite in Go
   binary, ~25–55 ms startup vs ~3.4 s for Python (~100x faster start).
 - Benchmark suite ported to `benchmarks/bench.sh` (live, over stdio):
   startup ~55 ms, search cold ~320 ms / cached ~11 ms end-to-end,
