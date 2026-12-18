@@ -3,7 +3,7 @@ name: seed-history
 on:
   push:
     paths:
-      - ".seed/plan.json"
+      - ".seed/**"
 
 permissions:
   contents: write

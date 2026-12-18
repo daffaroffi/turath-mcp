@@ -2,4 +2,4 @@
 
 ### Changed
 
-- Full rewrite in Go
+- Full rewrite in Go (official `modelcontextprotocol/go-sdk`): single static
