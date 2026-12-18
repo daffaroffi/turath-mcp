@@ -1,0 +1,12 @@
+## [Unreleased]
+
+### Added
+
+- Unit tests for the TTL cache, the cached JSON client, deep-link URLs and
+  `TURATH_HTTP_TIMEOUT` parsing.
+- `TURATH_HTTP_TIMEOUT` env to override the per-request HTTP timeout
+  (default 15s).
+
+### Changed
+
+- Full rewrite in Go

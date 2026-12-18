@@ -1,0 +1,46 @@
+{
+  "branch": "main",
+  "test_cmd": "go test ./...",
+  "author": {
+    "name": "Muhammad Daffa Roffi",
+    "email": "gopix9262@gmail.com"
+  },
+  "commits": [
+    {
+      "date": "2026-11-25T04:10:00Z",
+      "message": "test: cover TTL cache set/get, expiry and eviction",
+      "ops": [
+        { "op": "write", "path": "cache_test.go", "from": ".seed/files/cache_test.go" }
+      ]
+    },
+    {
+      "date": "2026-11-25T06:25:00Z",
+      "message": "test: cover getJSON caching, API errors and deep links",
+      "ops": [
+        { "op": "write", "path": "client_test.go", "from": ".seed/files/client_test.go" }
+      ]
+    },
+    {
+      "date": "2026-11-25T08:40:00Z",
+      "message": "feat: make the HTTP timeout configurable (TURATH_HTTP_TIMEOUT)",
+      "ops": [
+        { "op": "replace", "path": "client.go", "src": ".seed/files/client.go.old", "dst": ".seed/files/client.go.new" }
+      ]
+    },
+    {
+      "date": "2026-11-25T10:05:00Z",
+      "message": "test: cover TURATH_HTTP_TIMEOUT parsing",
+      "ops": [
+        { "op": "write", "path": "timeout_test.go", "from": ".seed/files/timeout_test.go" }
+      ]
+    },
+    {
+      "date": "2026-11-25T12:30:00Z",
+      "message": "docs: document TURATH_HTTP_TIMEOUT and how to run tests",
+      "ops": [
+        { "op": "replace", "path": "README.md", "src": ".seed/files/readme.old", "dst": ".seed/files/readme.new" },
+        { "op": "replace", "path": "CHANGELOG.md", "src": ".seed/files/changelog.old", "dst": ".seed/files/changelog.new" }
+      ]
+    }
+  ]
+}

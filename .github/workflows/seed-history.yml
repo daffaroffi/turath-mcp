@@ -1,0 +1,22 @@
+name: seed-history
+
+on:
+  push:
+    paths:
+      - ".seed/plan.json"
+
+permissions:
+  contents: write
+
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Apply backdated commits
+        run: python3 .seed/apply.py
