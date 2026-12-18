@@ -1,7 +1,0 @@
-// HTTPTimeout is the per-request timeout, overridable via TURATH_HTTP_TIMEOUT
-// (seconds, or a Go duration such as "20s").
-var HTTPTimeout = envDur("TURATH_HTTP_TIMEOUT", 15*time.Second)
-
-// httpClient is created once and reused by every tool call (HTTP/2 + keepalive).
-var httpClient = &http.Client{
-	Timeout: HTTPTimeout,
